@@ -1,0 +1,52 @@
+name: Build macOS App
+
+on:
+  workflow_dispatch: # Lets you trigger the build manually from GitHub's Actions tab
+
+jobs:
+  build:
+    runs-on: macos-latest # Apple Silicon (arm64); use macos-13 for Intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Compile and Package JAR
+        run: |
+          mkdir -p out dist
+          javac -d out $(find src -name "*.java")
+          cp -R src/view/resources out/view/
+          jar --create --file dist/Tetris.jar --main-class Main -C out .
+
+      - name: Generate .icns Icon
+        run: |
+          mkdir -p Tetris.iconset
+          cp src/view/resources/icons/tetris-16.png  Tetris.iconset/icon_16x16.png
+          cp src/view/resources/icons/tetris-32.png  Tetris.iconset/icon_16x16@2x.png
+          cp src/view/resources/icons/tetris-32.png  Tetris.iconset/icon_32x32.png
+          cp src/view/resources/icons/tetris-64.png  Tetris.iconset/icon_32x32@2x.png
+          cp src/view/resources/icons/tetris-128.png Tetris.iconset/icon_128x128.png
+          cp src/view/resources/icons/tetris-256.png Tetris.iconset/icon_128x128@2x.png
+          cp src/view/resources/icons/tetris-256.png Tetris.iconset/icon_256x256.png
+          iconutil -c icns Tetris.iconset
+
+      - name: Build macOS DMG with jpackage
+        run: |
+          jpackage \
+            --type dmg \
+            --input dist \
+            --name Tetris \
+            --main-jar Tetris.jar \
+            --main-class Main \
+            --icon Tetris.icns \
+            --dest build
+
+      - name: Upload DMG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tetris-macOS
+          path: build/*.dmg
