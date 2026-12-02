@@ -1,0 +1,136 @@
+name: Build Tetris Installers
+on:
+  workflow_dispatch: # Manual trigger from the Actions tab
+  # Uncomment the lines below to build automatically on every push to main:
+  # push:
+  #   branches: [ main ]
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Compile and Package JAR
+        run: |
+          mkdir -p out dist
+          javac -d out $(find src -name "*.java")
+          cp -R src/view/resources out/view/
+          jar --create --file dist/Tetris.jar --main-class Main -C out .
+
+      - name: Generate .icns Icon
+        run: |
+          mkdir -p Tetris.iconset
+          cp src/view/resources/icons/tetris-16.png  Tetris.iconset/icon_16x16.png
+          cp src/view/resources/icons/tetris-32.png  Tetris.iconset/icon_16x16@2x.png
+          cp src/view/resources/icons/tetris-32.png  Tetris.iconset/icon_32x32.png
+          cp src/view/resources/icons/tetris-64.png  Tetris.iconset/icon_32x32@2x.png
+          cp src/view/resources/icons/tetris-128.png Tetris.iconset/icon_128x128.png
+          cp src/view/resources/icons/tetris-256.png Tetris.iconset/icon_128x128@2x.png
+          cp src/view/resources/icons/tetris-256.png Tetris.iconset/icon_256x256.png
+          iconutil -c icns Tetris.iconset
+
+      - name: Build macOS DMG with jpackage
+        run: |
+          jpackage \
+            --type dmg \
+            --input dist \
+            --name Tetris \
+            --main-jar Tetris.jar \
+            --main-class Main \
+            --icon Tetris.icns \
+            --dest build
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tetris-macOS
+          path: build/*.dmg
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Compile and Package JAR
+        shell: pwsh
+        run: |
+          mkdir out, dist, build -Force
+          javac -d out (Get-ChildItem -Recurse -Filter *.java src).FullName
+          Copy-Item -Recurse -Force src\view\resources out\view\
+          jar --create --file dist\Tetris.jar --main-class Main -C out .
+
+      - name: Generate .ico Icon
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          python -c "from PIL import Image; img = Image.open('src/view/resources/icons/tetris-256.png'); img.save('Tetris.ico', format='ICO', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+
+      - name: Build Windows EXE with jpackage
+        shell: pwsh
+        run: |
+          jpackage `
+            --type exe `
+            --input dist `
+            --name Tetris `
+            --main-jar Tetris.jar `
+            --main-class Main `
+            --icon Tetris.ico `
+            --win-dir-chooser `
+            --win-menu `
+            --win-shortcut `
+            --dest build
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tetris-Windows
+          path: build/*.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Compile and Package JAR
+        run: |
+          mkdir -p out dist build
+          javac -d out $(find src -name "*.java")
+          cp -R src/view/resources out/view/
+          jar --create --file dist/Tetris.jar --main-class Main -C out .
+
+      - name: Build Linux DEB with jpackage
+        run: |
+          jpackage \
+            --type deb \
+            --input dist \
+            --name Tetris \
+            --main-jar Tetris.jar \
+            --main-class Main \
+            --icon src/view/resources/icons/tetris-256.png \
+            --linux-shortcut \
+            --linux-menu-group Game \
+            --dest build
+
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tetris-Linux
+          path: build/*.deb
