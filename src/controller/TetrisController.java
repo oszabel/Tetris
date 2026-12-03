@@ -47,6 +47,16 @@ public class TetrisController {
         tetrisBoard.repaint();
     }
 
+    private void pauseGame() {
+        stop();
+    }
+
+    private void resumeGame() {
+        ScoreBoard scoreBoard = tetrisLogic.getScoreBoard();
+        scoreBoard.setPaused(false);
+        timer.start();
+    }
+
     private void stop() {
         if (timer != null && timer.isRunning()) {
             timer.stop();
@@ -131,6 +141,17 @@ public class TetrisController {
                         }
                     }
                     break;
+
+                case KeyEvent.VK_ESCAPE:
+                    if (!scoreBoard.isPaused()) {
+                        scoreBoard.setPaused(true);
+                        pauseGame();
+                    } else {
+                        scoreBoard.setPaused(false);
+                        resumeGame();
+                    }
+
+                    break;
             }
             tetrisBoard.repaint();
         }
@@ -148,6 +169,9 @@ public class TetrisController {
             ScoreBoard scoreBoard = tetrisLogic.getScoreBoard();
             if (scoreBoard.isGameOver()) {
                 startNewGame();
+            }
+            if (scoreBoard.isPaused()) {
+                resumeGame();
             }
         }
     };

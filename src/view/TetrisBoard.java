@@ -38,6 +38,20 @@ public class TetrisBoard extends JPanel {
         graphics2D.drawString("Click to start", TetrisUIConstants.CLICK_POS_X, TetrisUIConstants.CLICK_POS_Y);
     }
 
+    private void drawPauseScreen(Graphics2D graphics2D) {
+        graphics2D.setFont(TetrisUIConstants.MAIN_FONT);
+
+        graphics2D.setColor(TetrisUIConstants.TITLE_BG_COLOR);
+        graphics2D.fill(TetrisUIConstants.TITLE_RECTANGLE);
+        graphics2D.fill(TetrisUIConstants.CLICK_RECTANGLE);
+
+        graphics2D.setColor(TetrisUIConstants.TEXT_COLOR);
+        graphics2D.drawString("Pause", TetrisUIConstants.TITLE_POS_X, TetrisUIConstants.TITLE_POS_Y);
+
+        graphics2D.setFont(TetrisUIConstants.SMALL_FONT);
+        graphics2D.drawString("Click to resume", TetrisUIConstants.CLICK_POS_X, TetrisUIConstants.CLICK_POS_Y);
+    }
+
     private void drawSquare(Graphics2D g, int colorIndex, int r, int c) {
         g.setColor(TetrisUIConstants.COLORS[colorIndex]);
         int x = TetrisUIConstants.LEFT_MARGIN + c * TetrisUIConstants.BLOCK_SIZE;
@@ -140,6 +154,8 @@ public class TetrisBoard extends JPanel {
 
         if (scoreBoard.isGameOver()) {
             drawStartScreen(graphics2D);
+        } else if (scoreBoard.isPaused()) {
+            drawPauseScreen(graphics2D);
         } else {
             drawFallingShape(graphics2D);
         }

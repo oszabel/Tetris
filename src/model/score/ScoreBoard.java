@@ -3,6 +3,7 @@ package model.score;
 public class ScoreBoard {
     private int lines, score, topScore;
     private boolean gameOver = true;
+    private boolean paused = true;
 
     public void reset() {
         setTopScore();
@@ -10,6 +11,7 @@ public class ScoreBoard {
         lines = 0;
         score = 0;
         gameOver = false;
+        paused = false;
     }
 
     public void setGameOver() {
@@ -19,6 +21,10 @@ public class ScoreBoard {
     public boolean isGameOver() {
         return gameOver;
     }
+
+    public void setPaused(boolean state) { paused = state; }
+
+    public boolean isPaused() { return paused; }
 
     public void setTopScore() {
         if (score > topScore) {
